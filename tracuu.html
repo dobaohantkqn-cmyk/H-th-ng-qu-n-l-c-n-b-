@@ -1,0 +1,397 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Tra cứu quy định bằng AI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+
+        .ai-input {
+            width: 100%;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+
+        .ai-source {
+            overflow-wrap: anywhere;
+        }
+
+        .ai-excerpt {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            line-height: 1.7;
+        }
+
+        .ai-scope {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            background: #e8eef6;
+            color: #244a73;
+            font-size: 0.9em;
+        }
+
+        .ai-private {
+            background: #e3f2e8;
+            color: #245b3b;
+        }
+
+    </style>
+
+</head>
+
+<body class="dashboard-page">
+
+    <!-- THANH MENU -->
+
+    <aside class="sidebar">
+
+        <h2>QUẢN LÝ<br>CÁN BỘ</h2>
+
+        <div class="unit-name">
+            {{ user.TenDonVi }}
+        </div>
+
+        <nav>
+
+            <a href="{{ url_for('dashboard') }}">
+                Tổng quan
+            </a>
+
+            <a href="{{ url_for('canbo.quan_ly') }}">
+                Quản lý cán bộ
+            </a>
+
+            <a href="{{ url_for('vipham.quan_ly') }}">
+                Hồ sơ vi phạm
+            </a>
+
+            <a class="active"
+               href="{{ url_for('tracuu.tra_cuu') }}">
+                Tra cứu AI
+            </a>
+
+            <a href="{{ url_for('vanban.quan_ly', kho='chung') }}">
+                Kho quy định chung
+            </a>
+
+            <a href="{{ url_for('vanban.quan_ly', kho='noibo') }}">
+                Quy định nội bộ
+            </a>
+
+            <a href="{{ url_for('vanban.quan_ly', kho='tatca') }}">
+                Tất cả quy định
+            </a>
+
+            <div class="nav-disabled">
+                Báo cáo Word
+            </div>
+
+        </nav>
+
+        <form method="POST"
+              action="{{ url_for('dang_xuat') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit">
+                Đăng xuất
+            </button>
+
+        </form>
+
+    </aside>
+
+
+    <!-- NỘI DUNG CHÍNH -->
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <span>Hệ thống quản lý nội bộ</span>
+
+            <strong>{{ user.HoTen }}</strong>
+
+        </header>
+
+
+        <section class="content">
+
+            <h1>Tra cứu quy định bằng AI</h1>
+
+            <p class="subtitle">
+
+                Phạm vi tra cứu: Kho quy định chung
+                và quy định nội bộ của
+                {{ user.TenDonVi }}.
+
+                Chỉ tra cứu văn bản đã đối chiếu nguồn.
+
+            </p>
+
+
+            <!-- NHẬP NỘI DUNG CẦN TRA CỨU -->
+
+            <div class="panel">
+
+                <h2>Nội dung cần tra cứu</h2>
+
+                <form method="POST"
+                      action="{{ url_for('tracuu.tra_cuu') }}"
+                      autocomplete="off">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <label for="noi_dung">
+                        Mô tả hành vi cần tra cứu
+                    </label>
+
+                    <textarea
+                        id="noi_dung"
+                        class="ai-input"
+                        name="noi_dung"
+                        rows="6"
+                        maxlength="1200"
+                        required
+                        placeholder="Ví dụ: Hồ sơ công việc được nộp chậm so với thời hạn quy định.">{{ noi_dung }}</textarea>
+
+                    <p class="subtitle">
+
+                        Không nhập họ tên, số định danh,
+                        thông tin mật hoặc dữ liệu cá nhân.
+
+                        Lần tìm kiếm đầu tiên có thể
+                        mất một ít thời gian.
+
+                    </p>
+
+                    <button class="btn-small"
+                            type="submit">
+
+                        Tìm quy định liên quan
+
+                    </button>
+
+                </form>
+
+
+                {% if thong_bao %}
+
+                    <p class="error" role="alert">
+
+                        {{ thong_bao }}
+
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- HIỂN THỊ KẾT QUẢ TRA CỨU -->
+
+            {% if ket_qua %}
+
+                <div class="panel">
+
+                    <h2>
+
+                        Kết quả tra cứu
+                        ({{ ket_qua | length }})
+
+                    </h2>
+
+                    <p class="subtitle">
+
+                        Kết quả được sắp xếp theo mức độ
+                        tương đồng về ngữ nghĩa.
+
+                        Cần kiểm tra toàn văn, hiệu lực
+                        và phạm vi áp dụng của văn bản.
+
+                    </p>
+
+
+                    {% for item in ket_qua %}
+
+                        <article class="document-card">
+
+                            <h3>
+                                {{ item.TenVanBan }}
+                            </h3>
+                            {% if item.DiemKetHop is defined %}
+
+    <p class="subtitle">
+
+        Điểm ngữ nghĩa:
+        {{ item.DiemNguNghia }}
+
+        |
+
+        Điểm từ khóa:
+        {{ item.DiemTuKhoa }}
+
+        |
+
+        Điểm kết hợp:
+        {{ item.DiemKetHop }}
+
+    </p>
+
+{% endif %}
+
+
+                            <!-- PHÂN LOẠI KHO -->
+
+                            {% if item.LoaiKho == 'chung' %}
+
+                                <span class="ai-scope">
+
+                                    Quy định chung
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="ai-scope ai-private">
+
+                                    Quy định nội bộ
+
+                                </span>
+
+                            {% endif %}
+
+
+                            <p>
+
+                                Số hiệu:
+                                {{ item.SoHieu }}
+
+                            </p>
+
+
+                            <!-- HIỂN THỊ ĐIỀU KHOẢN -->
+
+                            {% if item.MaDieuKhoan is not none %}
+
+                                <p>
+
+                                    <strong>
+
+                                        Điều {{ item.Dieu }}
+
+                                        {% if item.Khoan %}
+
+                                            — Khoản {{ item.Khoan }}
+
+                                        {% endif %}
+
+                                        {% if item.Diem %}
+
+                                            — Điểm {{ item.Diem }}
+
+                                        {% endif %}
+
+                                    </strong>
+
+                                </p>
+
+                            {% else %}
+
+                                <p>
+
+                                    <strong>
+
+                                        Trích đoạn toàn văn
+
+                                    </strong>
+
+                                    — Chưa xác định điều
+                                    khoản từ đoạn này.
+
+                                </p>
+
+                            {% endif %}
+
+
+                            <!-- NỘI DUNG TRÍCH DẪN -->
+
+                            <div class="ai-excerpt">
+
+                                {{ item.TrichDoan }}
+
+                            </div>
+
+
+                            <p>
+
+                                Hiệu lực ghi nhận:
+
+                                {{ item.NgayHieuLuc
+                                   or 'Chưa xác định' }}
+
+                            </p>
+
+
+                            <p>
+
+                                Hết hiệu lực ghi nhận:
+
+                                {{ item.NgayHetHieuLuc
+                                   or 'Chưa xác định' }}
+
+                            </p>
+
+
+                            <p class="ai-source">
+
+                                Nguồn:
+
+                                {{ item.Nguon or 'Chưa nhập' }}
+
+                            </p>
+
+
+                            <!-- XEM VĂN BẢN GỐC -->
+
+                            <a class="edit-link"
+                               href="{{ url_for(
+                                   'vanban.chi_tiet',
+                                   kho=item.LoaiKho,
+                                   ma_vb=item.MaVanBan
+                               ) }}">
+
+                                Xem văn bản gốc →
+
+                            </a>
+
+                        </article>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>

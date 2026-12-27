@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Quản lý hồ sơ vi phạm</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+
+        .case-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .case-actions form {
+            margin: 0;
+        }
+
+        .case-description {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .case-table-wrap {
+            overflow-x: auto;
+        }
+
+        #danh-sach-ho-so {
+            scroll-margin-top: 24px;
+        }
+
+    </style>
+
+</head>
+
+<body class="dashboard-page">
+
+    {% set co_quyen_xuat =
+        user.VaiTro in [
+            'manager',
+            'specialist',
+            'approver'
+        ]
+        and user.MaDonVi is not none
+    %}
+
+
+    <!-- THANH MENU -->
+
+    <aside class="sidebar">
+
+        <h2>QUẢN LÝ<br>CÁN BỘ</h2>
+
+        <div class="unit-name">
+            {{ user.TenDonVi }}
+        </div>
+
+        <nav>
+
+            <a href="{{ url_for('dashboard') }}">
+                Tổng quan
+            </a>
+
+            <a href="{{ url_for('canbo.quan_ly') }}">
+                Quản lý cán bộ
+            </a>
+
+            <a class="active"
+               href="{{ url_for('vipham.quan_ly') }}">
+                Hồ sơ vi phạm
+            </a>
+            {% if user.VaiTro in ['manager', 'specialist', 'approver']
+      and user.MaDonVi is not none %}
+
+    <a href="{{ url_for('xetduyet.danh_sach') }}">
+        Xét duyệt hồ sơ
+    </a>
+
+{% endif %}
+
+            <a href="{{ url_for('tracuu.tra_cuu') }}">
+                Tra cứu AI
+            </a>
+
+            <a href="{{ url_for(
+                'vanban.quan_ly',
+                kho='chung'
+            ) }}">
+                Kho quy định chung
+            </a>
+
+            <a href="{{ url_for(
+                'vanban.quan_ly',
+                kho='noibo'
+            ) }}">
+                Quy định nội bộ
+            </a>
+
+            <a href="{{ url_for(
+                'vanban.quan_ly',
+                kho='tatca'
+            ) }}">
+                Tất cả quy định
+            </a>
+
+            {% if co_quyen_xuat %}
+
+                <a href="{{ url_for(
+                    'vipham.quan_ly',
+                    _anchor='danh-sach-ho-so'
+                ) }}">
+
+                    Báo cáo Word
+
+                </a>
+
+            {% endif %}
+
+        </nav>
+
+
+        <!-- ĐĂNG XUẤT -->
+
+        <form action="{{ url_for('dang_xuat') }}"
+              method="POST">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit">
+                Đăng xuất
+            </button>
+
+        </form>
+
+    </aside>
+
+
+    <!-- NỘI DUNG CHÍNH -->
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <span>Hệ thống quản lý nội bộ</span>
+
+            <strong>{{ user.HoTen }}</strong>
+
+        </header>
+
+
+        <section class="content">
+
+            <h1>Quản lý hồ sơ vi phạm</h1>
+
+            <p class="subtitle">
+                Đơn vị: {{ user.TenDonVi }}
+            </p>
+
+
+            <!-- THÔNG BÁO LỖI -->
+
+            {% if thong_bao %}
+
+                <div class="error" role="alert">
+                    {{ thong_bao }}
+                </div>
+
+            {% endif %}
+
+
+            <!-- TẠO HOẶC CHỈNH SỬA HỒ SƠ -->
+
+            {% if co_quyen_sua %}
+
+                <div class="panel">
+
+                    {% if id_hs %}
+
+                        <h2>Chỉnh sửa hồ sơ</h2>
+
+                    {% else %}
+
+                        <h2>Tạo hồ sơ mới</h2>
+
+                    {% endif %}
+
+
+                    {% if not danh_sach_can_bo %}
+
+                        <div class="notice">
+
+                            Đơn vị chưa có cán bộ.
+
+                            <a href="{{ url_for('canbo.quan_ly') }}">
+                                Thêm cán bộ trước
+                            </a>
+
+                        </div>
+
+                    {% else %}
+
+                        <form method="POST"
+                              action="{{ url_for(
+                                  'vipham.quan_ly',
+                                  id_hs=id_hs
+                              ) if id_hs else url_for(
+                                  'vipham.quan_ly'
+                              ) }}">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+
+                            <!-- CHỌN CÁN BỘ -->
+
+                            <label for="can-bo">
+                                Cán bộ liên quan
+                            </label>
+
+                            <select id="can-bo"
+                                    name="CanBoID"
+                                    required>
+
+                                <option value="">
+                                    -- Chọn cán bộ --
+                                </option>
+
+                                {% for cb in danh_sach_can_bo %}
+
+                                    <option value="{{ cb.ID }}"
+
+                                        {% if hs and hs.CanBoID == cb.ID %}
+                                            selected
+                                        {% endif %}>
+
+                                        {{ cb.MaCanBo }} -
+                                        {{ cb.HoTen }} -
+                                        {{ cb.ChucVu }}
+
+                                    </option>
+
+                                {% endfor %}
+
+                            </select>
+
+
+                            <div class="form-grid">
+
+                                <!-- NGÀY XẢY RA -->
+
+                                <div>
+
+                                    <label for="ngay-xay-ra">
+                                        Ngày xảy ra
+                                    </label>
+
+                                    <input id="ngay-xay-ra"
+                                           type="date"
+                                           name="NgayXayRa"
+                                           value="{{ (hs.NgayXayRa or '') if hs else '' }}">
+
+                                </div>
+
+
+                                <!-- TRẠNG THÁI HỒ SƠ -->
+
+                                <div>
+
+                                    <label for="trang-thai">
+                                        Trạng thái hồ sơ
+                                    </label>
+
+                                    <select id="trang-thai"
+                                            name="TrangThai"
+                                            required>
+
+                                        {% for tt in trang_thai %}
+
+                                            <option value="{{ tt }}"
+
+                                                {% if hs and hs.TrangThai == tt %}
+                                                    selected
+                                                {% endif %}>
+
+                                                {{ tt }}
+
+                                            </option>
+
+                                        {% endfor %}
+
+                                    </select>
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- NỘI DUNG VỤ VIỆC -->
+
+                            <label for="noi-dung">
+                                Nội dung vụ việc
+                            </label>
+
+                            <textarea id="noi-dung"
+                                      name="NoiDung"
+                                      rows="6"
+                                      required
+                                      placeholder="Mô tả nội dung được phản ánh, thời gian và hoàn cảnh...">{{ (hs.NoiDung or '') if hs else '' }}</textarea>
+
+
+                            <!-- MINH CHỨNG -->
+
+                            <label for="minh-chung">
+                                Thông tin minh chứng
+                            </label>
+
+                            <textarea id="minh-chung"
+                                      name="MinhChung"
+                                      rows="3"
+                                      placeholder="Ghi rõ tài liệu và thông tin cần xác minh...">{{ (hs.MinhChung or '') if hs else '' }}</textarea>
+
+
+                            <!-- NÚT LƯU HỒ SƠ -->
+
+                            <div class="action-row">
+
+                                <button class="btn-small"
+                                        type="submit">
+
+                                    {{ 'Lưu thay đổi' if id_hs else 'Lưu hồ sơ' }}
+
+                                </button>
+
+
+                                {% if id_hs %}
+
+                                    <a class="btn-secondary"
+                                       href="{{ url_for('vipham.quan_ly') }}">
+
+                                        Hủy chỉnh sửa
+
+                                    </a>
+
+                                {% endif %}
+
+                            </div>
+
+                        </form>
+
+                    {% endif %}
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- DANH SÁCH HỒ SƠ -->
+
+            <div class="panel" id="danh-sach-ho-so">
+
+                <h2>Danh sách hồ sơ</h2>
+
+
+                <!-- TÌM KIẾM HỒ SƠ -->
+
+                <form class="search-form"
+                      method="GET"
+                      action="{{ url_for('vipham.quan_ly') }}">
+
+                    <input type="search"
+                           name="q"
+                           value="{{ tu_khoa }}"
+                           aria-label="Tìm hồ sơ"
+                           placeholder="Tìm theo tên cán bộ, mã hoặc nội dung...">
+
+                    <button class="btn-small"
+                            type="submit">
+
+                        Tìm kiếm
+
+                    </button>
+
+                    <a class="btn-secondary"
+                       href="{{ url_for('vipham.quan_ly') }}">
+
+                        Làm mới
+
+                    </a>
+
+                </form>
+
+
+                <p class="subtitle">
+
+                    Số hồ sơ tìm thấy:
+                    {{ danh_sach | length }}
+
+                </p>
+
+
+                <!-- BẢNG HỒ SƠ -->
+
+                <div class="case-table-wrap">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Mã hồ sơ</th>
+
+                                <th>Cán bộ</th>
+
+                                <th>Nội dung vụ việc</th>
+
+                                <th>Ngày xảy ra</th>
+
+                                <th>Trạng thái</th>
+
+                                <th>Thao tác</th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+                            {% for item in danh_sach %}
+
+                                <tr>
+
+                                    <!-- MÃ HỒ SƠ -->
+
+                                    <td>
+
+                                        HS{{ "%04d"|format(item.MaViPham) }}
+
+                                    </td>
+
+
+                                    <!-- THÔNG TIN CÁN BỘ -->
+
+                                    <td>
+
+                                        <strong>
+                                            {{ item.HoTen }}
+                                        </strong>
+
+                                        <br>
+
+                                        {{ item.MaCanBo }}
+
+                                    </td>
+
+
+                                    <!-- NỘI DUNG -->
+
+                                    <td class="case-description">
+
+                                        {{ item.NoiDung }}
+
+                                    </td>
+
+
+                                    <!-- NGÀY XẢY RA -->
+
+                                    <td>
+
+                                        {{ item.NgayXayRa or 'Chưa rõ' }}
+
+                                    </td>
+
+
+                                    <!-- TRẠNG THÁI -->
+
+                                    <td>
+
+                                        <span class="status-badge
+                                            {{ 'status-pending'
+                                                if item.TrangThai == 'Chưa xác minh'
+                                                else (
+                                                    'status-review'
+                                                    if item.TrangThai == 'Đang xác minh'
+                                                    else 'status-ready'
+                                                )
+                                            }}">
+
+                                            {{ item.TrangThai }}
+
+                                        </span>
+
+                                    </td>
+
+
+                                    <!-- THAO TÁC HỒ SƠ -->
+
+                                    <td>
+
+                                        <div class="case-actions">
+                                            <a class="edit-link"
+                                     href="{{ url_for('xetduyet.chi_tiet', id_hs=item.MaViPham) }}">
+
+                                         Trình / xét duyệt
+                                            </a>
+
+
+                                            <!-- TRA CỨU CĂN CỨ -->
+
+                                            <a class="edit-link"
+                                               href="{{ url_for(
+                                                   'cancu.quan_ly',
+                                                   id_hs=item.MaViPham
+                                               ) }}">
+
+                                                Tra cứu / Căn cứ
+
+                                            </a>
+
+
+                                            <!-- CHỈNH SỬA -->
+
+                                            {% if co_quyen_sua %}
+
+                                                <a class="edit-link"
+                                                   href="{{ url_for(
+                                                       'vipham.quan_ly',
+                                                       id_hs=item.MaViPham
+                                                   ) }}">
+
+                                                    Chỉnh sửa
+
+                                                </a>
+
+                                            {% endif %}
+
+
+                                            <!-- XUẤT BÁO CÁO WORD -->
+
+                                            {% if co_quyen_xuat %}
+
+                                                <form method="POST"
+                                                      action="{{ url_for(
+                                                          'baocao.xuat_word',
+                                                          id_hs=item.MaViPham
+                                                      ) }}"
+                                                      onsubmit="return confirm('Xuất báo cáo nội bộ của hồ sơ này?')">
+
+                                                    <input type="hidden"
+                                                           name="csrf_token"
+                                                           value="{{ csrf_token() }}">
+
+                                                    <button type="submit"
+                                                            class="btn-small">
+
+                                                        Xuất Word
+
+                                                    </button>
+
+                                                </form>
+
+                                            {% endif %}
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            {% else %}
+
+                                <tr>
+
+                                    <td colspan="6"
+                                        class="empty-table">
+
+                                        Chưa có hồ sơ phù hợp.
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>

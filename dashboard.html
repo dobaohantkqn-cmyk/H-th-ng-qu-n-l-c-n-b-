@@ -1,0 +1,190 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Tổng quan hệ thống</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="dashboard-page">
+
+    <aside class="sidebar">
+
+        <h2>QUẢN LÝ<br>CÁN BỘ</h2>
+
+        <div class="unit-name">
+            {{ user.TenDonVi or "Quản trị kỹ thuật" }}
+        </div>
+
+
+<nav>
+
+    <a class="active" href="{{ url_for('dashboard') }}">
+        Tổng quan
+    </a>
+
+    {% if user.VaiTro in ['manager', 'specialist', 'approver']
+      and user.MaDonVi is not none %}
+
+        <a href="{{ url_for('canbo.quan_ly') }}">
+            Quản lý cán bộ
+        </a>
+
+        <a href="{{ url_for('vipham.quan_ly') }}">
+            Hồ sơ vi phạm
+        </a>
+
+        <a href="{{ url_for('tracuu.tra_cuu') }}">
+        Tra cứu AI
+        </a>
+
+        <a href="{{ url_for('vanban.quan_ly', kho='tatca') }}">
+            Tất cả quy định
+        </a>
+
+        <a href="{{ url_for('vanban.quan_ly', kho='chung') }}">
+            Kho quy định chung
+        </a>
+
+        <a href="{{ url_for('vanban.quan_ly', kho='noibo') }}">
+            Quy định nội bộ
+        </a>
+
+        <div class="nav-disabled">Báo cáo Word</div>
+
+    {% else %}
+
+        <div class="nav-disabled">Quản lý đơn vị</div>
+
+        <div class="nav-disabled">Quản lý tài khoản</div>
+
+        <a href="{{ url_for('vanban.quan_ly', kho='chung') }}">
+            Kho quy định chung
+        </a>
+
+        <div class="nav-disabled">Cấu hình hệ thống</div>
+
+    {% endif %}
+
+</nav>
+
+
+        <form action="{{ url_for('dang_xuat') }}"
+              method="POST">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit">Đăng xuất</button>
+
+        </form>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <span>Hệ thống quản lý nội bộ</span>
+            <strong>{{ user.HoTen }}</strong>
+        </header>
+
+        <section class="content">
+
+            <h1>Tổng quan</h1>
+
+            <p>Xin chào, {{ user.HoTen }}!</p>
+
+            {% if user.VaiTro == "admin" %}
+
+                <div class="notice">
+                    Bạn đang sử dụng tài khoản quản trị kỹ thuật.
+                    Tài khoản này không có quyền xem
+                    hồ sơ cán bộ và hồ sơ vi phạm.
+                </div>
+
+                <div class="panel">
+                    <h2>Danh sách đơn vị</h2>
+
+                    <table>
+                        <tr>
+                            <th>Mã đơn vị</th>
+                            <th>Tên đơn vị</th>
+                            <th>Cấp ủy</th>
+                        </tr>
+
+                        {% for dv in danh_sach_don_vi %}
+                        <tr>
+                            <td>{{ dv.MaDonVi }}</td>
+                            <td>{{ dv.TenDonVi }}</td>
+                            <td>{{ dv.CapUy }}</td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+
+            {% else %}
+
+                <div class="notice">
+                    Không gian làm việc: {{ user.TenDonVi }}.
+                    Bạn chỉ được truy cập dữ liệu của đơn vị mình.
+                </div>
+
+                <div class="stats">
+                    <div class="stat-card">
+                        <p>Tổng số cán bộ</p>
+                         <h2>{{ so_can_bo }}</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Hồ sơ vi phạm</p>
+                         <h2>{{ so_vi_pham }}</h2>
+                    </div>
+                    {% if user.VaiTro in ['manager', 'specialist', 'approver']
+      and user.MaDonVi is not none %}
+
+    <a href="{{ url_for('xetduyet.danh_sach') }}">
+
+        Xét duyệt hồ sơ
+
+    </a>
+
+{% endif %}
+
+                    <div class="stat-card">
+                        <p>Đang xem xét</p>
+                        <h2>{{ so_cho_xem_xet }}</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Đã hoàn thành</p>
+                        <h2>0</h2>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h2>Thông tin đơn vị</h2>
+                    <p>Mã đơn vị: {{ user.MaDonVi }}</p>
+                    <p>Tên đơn vị: {{ user.TenDonVi }}</p>
+                    <p>Cấp ủy: {{ user.CapUy }}</p>
+                </div>
+
+            {% endif %}
+
+            <p class="subtitle">
+                Phiên bản thử nghiệm.
+                Các phân hệ nghiệp vụ sẽ được phát triển tiếp.
+            </p>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

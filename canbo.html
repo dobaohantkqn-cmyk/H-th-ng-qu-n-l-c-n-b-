@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Quản lý cán bộ</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="dashboard-page">
+
+    <aside class="sidebar">
+
+        <h2>QUẢN LÝ<br>CÁN BỘ</h2>
+
+        <div class="unit-name">
+            {{ user.TenDonVi }}
+        </div>
+
+        <nav>
+            <a href="{{ url_for('dashboard') }}">
+                Tổng quan
+            </a>
+
+            <a class="active"
+               href="{{ url_for('canbo.quan_ly') }}">
+                Quản lý cán bộ
+            </a>
+
+            <div class="nav-disabled">
+                Hồ sơ vi phạm
+            </div>
+
+            <a href="{{ url_for('tracuu.tra_cuu') }}">
+            Tra cứu AI
+            </a>
+
+            <div class="nav-disabled">
+                Kho quy định chung
+            </div>
+
+            <div class="nav-disabled">
+                Quy định nội bộ
+            </div>
+
+            <div class="nav-disabled">
+                Báo cáo Word
+            </div>
+        </nav>
+
+        <form action="{{ url_for('dang_xuat') }}"
+              method="POST">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit">
+                Đăng xuất
+            </button>
+
+        </form>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <span>Hệ thống quản lý nội bộ</span>
+            <strong>{{ user.HoTen }}</strong>
+        </header>
+
+        <section class="content">
+
+            <h1>Quản lý cán bộ</h1>
+
+            <p class="subtitle">
+                Đơn vị quản lý: {{ user.TenDonVi }}
+            </p>
+
+            {% if co_quyen_sua %}
+
+            <div class="panel">
+
+                {% if id_cb %}
+                    <h2>Chỉnh sửa thông tin cán bộ</h2>
+                {% else %}
+                    <h2>Thêm cán bộ mới</h2>
+                {% endif %}
+
+                {% if thong_bao %}
+                    <div class="error">
+                        {{ thong_bao }}
+                    </div>
+                {% endif %}
+
+                <form method="POST">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <div class="form-grid">
+
+                        <div>
+                            <label>Mã cán bộ</label>
+
+                            <input type="text"
+                                   name="MaCanBo"
+                                   value="{{ cb.MaCanBo if cb else '' }}"
+                                   required>
+                        </div>
+
+                        <div>
+                            <label>Họ và tên</label>
+
+                            <input type="text"
+                                   name="HoTen"
+                                   value="{{ cb.HoTen if cb else '' }}"
+                                   required>
+                        </div>
+
+                        <div>
+                            <label>Ngày sinh</label>
+
+                            <input type="date"
+                                   name="NgaySinh"
+                                   value="{{ cb.NgaySinh or '' if cb else '' }}">
+                        </div>
+
+                        <div>
+                            <label>Chức vụ</label>
+
+                            <input type="text"
+                                   name="ChucVu"
+                                   value="{{ cb.ChucVu if cb else '' }}"
+                                   required>
+                        </div>
+
+                        <div>
+                            <label>Ngày bắt đầu công tác</label>
+
+                            <input type="date"
+                                   name="NgayCongTac"
+                                   value="{{ cb.NgayCongTac or '' if cb else '' }}">
+                        </div>
+
+                        <div>
+                            <label>Trạng thái</label>
+
+                            <select name="TrangThai">
+
+                                {% for tt in [
+                                    'Đang công tác',
+                                    'Tạm nghỉ',
+                                    'Đã nghỉ công tác'
+                                ] %}
+
+                                <option value="{{ tt }}"
+                                    {% if cb and cb.TrangThai == tt %}
+                                        selected
+                                    {% endif %}>
+
+                                    {{ tt }}
+
+                                </option>
+
+                                {% endfor %}
+
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="action-row">
+
+                        <button type="submit"
+                                class="btn-small">
+
+                            {% if id_cb %}
+                                Lưu thay đổi
+                            {% else %}
+                                Thêm cán bộ
+                            {% endif %}
+
+                        </button>
+
+                        {% if id_cb %}
+
+                        <a class="btn-secondary"
+                           href="{{ url_for('canbo.quan_ly') }}">
+
+                            Hủy chỉnh sửa
+
+                        </a>
+
+                        {% endif %}
+
+                    </div>
+
+                </form>
+
+            </div>
+
+            {% endif %}
+
+            <div class="panel">
+
+                <h2>Danh sách cán bộ</h2>
+
+                <form class="search-form"
+                      method="GET"
+                      action="{{ url_for('canbo.quan_ly') }}">
+
+                    <input type="search"
+                           name="q"
+                           value="{{ tu_khoa }}"
+                           placeholder="Nhập mã, họ tên hoặc chức vụ...">
+
+                    <button type="submit"
+                            class="btn-small">
+                        Tìm kiếm
+                    </button>
+
+                    <a class="btn-secondary"
+                       href="{{ url_for('canbo.quan_ly') }}">
+                        Làm mới
+                    </a>
+
+                </form>
+
+                <p class="subtitle">
+                    Số cán bộ tìm thấy: {{ danh_sach | length }}
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Mã cán bộ</th>
+                            <th>Họ và tên</th>
+                            <th>Ngày sinh</th>
+                            <th>Chức vụ</th>
+                            <th>Trạng thái</th>
+
+                            {% if co_quyen_sua %}
+                                <th>Thao tác</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in danh_sach %}
+
+                        <tr>
+                            <td>{{ item.MaCanBo }}</td>
+                            <td>{{ item.HoTen }}</td>
+                            <td>{{ item.NgaySinh or '—' }}</td>
+                            <td>{{ item.ChucVu }}</td>
+
+                            <td>
+                                <span class="status-badge">
+                                    {{ item.TrangThai }}
+                                </span>
+                            </td>
+
+                            {% if co_quyen_sua %}
+
+                            <td>
+                                <a class="edit-link"
+                                   href="{{ url_for(
+                                       'canbo.quan_ly',
+                                       id_cb=item.ID
+                                   ) }}">
+
+                                    Chỉnh sửa
+
+                                </a>
+                            </td>
+
+                            {% endif %}
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="6"
+                                class="empty-table">
+                                Không có cán bộ phù hợp.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

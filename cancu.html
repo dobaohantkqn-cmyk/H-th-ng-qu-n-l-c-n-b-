@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Căn cứ hồ sơ</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+
+        .cc-text {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            line-height: 1.65;
+        }
+
+        .cc-input {
+            width: 100%;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+
+        .cc-check {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+        }
+
+        .cc-check input {
+            width: auto;
+            flex-shrink: 0;
+        }
+
+        .cc-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .cc-actions form {
+            margin: 0;
+        }
+
+        #can-cu-da-luu {
+            scroll-margin-top: 24px;
+        }
+
+    </style>
+
+</head>
+
+
+<body class="dashboard-page">
+
+
+    {% set co_quyen_xuat =
+        user.VaiTro in [
+            'manager',
+            'specialist',
+            'approver'
+        ]
+        and user.MaDonVi is not none
+    %}
+
+
+    <!-- THANH MENU -->
+
+    <aside class="sidebar">
+
+        <h2>QUẢN LÝ<br>CÁN BỘ</h2>
+
+        <div class="unit-name">
+
+            {{ user.TenDonVi }}
+
+        </div>
+
+        <nav>
+
+            <a href="{{ url_for('dashboard') }}">
+
+                Tổng quan
+
+            </a>
+
+
+            <a href="{{ url_for('canbo.quan_ly') }}">
+
+                Quản lý cán bộ
+
+            </a>
+
+
+            <a class="active"
+               href="{{ url_for('vipham.quan_ly') }}">
+
+                Hồ sơ vi phạm
+
+            </a>
+
+
+            <a href="{{ url_for('tracuu.tra_cuu') }}">
+
+                Tra cứu AI
+
+            </a>
+
+
+            <a href="{{ url_for(
+                'vanban.quan_ly',
+                kho='chung'
+            ) }}">
+
+                Kho quy định chung
+
+            </a>
+
+
+            <a href="{{ url_for(
+                'vanban.quan_ly',
+                kho='noibo'
+            ) }}">
+
+                Quy định nội bộ
+
+            </a>
+
+
+            <a href="{{ url_for(
+                'vanban.quan_ly',
+                kho='tatca'
+            ) }}">
+
+                Tất cả quy định
+
+            </a>
+
+
+            {% if co_quyen_xuat %}
+
+                <a href="{{ url_for(
+                    'vipham.quan_ly',
+                    _anchor='danh-sach-ho-so'
+                ) }}">
+
+                    Báo cáo Word
+
+                </a>
+
+            {% endif %}
+
+        </nav>
+
+
+        <!-- ĐĂNG XUẤT -->
+
+        <form action="{{ url_for('dang_xuat') }}"
+              method="POST">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit">
+
+                Đăng xuất
+
+            </button>
+
+        </form>
+
+    </aside>
+
+
+    <!-- NỘI DUNG CHÍNH -->
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <span>Hệ thống quản lý nội bộ</span>
+
+            <strong>{{ user.HoTen }}</strong>
+
+        </header>
+
+
+        <section class="content">
+
+            <h1>
+
+                Căn cứ hồ sơ HS{{ "%04d"|format(hs.MaViPham) }}
+
+            </h1>
+
+
+            <a class="edit-link"
+               href="{{ url_for(
+                   'vipham.quan_ly',
+                   _anchor='danh-sach-ho-so'
+               ) }}">
+
+                Quay lại danh sách hồ sơ
+
+            </a>
+
+
+            <!-- THÔNG TIN HỒ SƠ -->
+
+            <div class="panel">
+
+                <h2>Thông tin hồ sơ</h2>
+
+
+                <p>
+
+                    Cán bộ:
+                    {{ hs.HoTen }} — {{ hs.MaCanBo }}
+
+                </p>
+
+
+                <p>
+
+                    Chức vụ: {{ hs.ChucVu }}
+
+                </p>
+
+
+                <p>
+
+                    Ngày xảy ra:
+                    {{ hs.NgayXayRa or 'Chưa rõ' }}
+
+                </p>
+
+
+                <p>
+
+                    Trạng thái: {{ hs.TrangThai }}
+
+                </p>
+
+
+                <div class="cc-text">{{ hs.NoiDung }}</div>
+
+
+                <p>
+
+                    <strong>Thông tin minh chứng:</strong>
+
+                </p>
+
+                <div class="cc-text">{{ hs.MinhChung or 'Chưa ghi nhận' }}</div>
+
+            </div>
+            <a class="edit-link"
+   href="{{ url_for('xetduyet.chi_tiet', id_hs=hs.MaViPham) }}">
+
+    Chuyển đến trình xét duyệt
+
+</a>
+
+
+            <!-- THÔNG BÁO -->
+
+            {% if thong_bao %}
+
+                <div class="notice" role="status">
+
+                    {{ thong_bao }}
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- TRA CỨU QUY ĐỊNH -->
+
+            <div class="panel">
+
+                <h2>Tra cứu quy định liên quan</h2>
+
+
+                <form method="POST"
+                      autocomplete="off"
+                      action="{{ url_for(
+                          'cancu.quan_ly',
+                          id_hs=hs.MaViPham
+                      ) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+
+                    <input type="hidden"
+                           name="action"
+                           value="tim">
+
+
+                    <label for="noi_dung">
+
+                        Mô tả cần tra cứu (đã ẩn danh)
+
+                    </label>
+
+
+                    <textarea class="cc-input"
+                              id="noi_dung"
+                              name="noi_dung"
+                              rows="5"
+                              maxlength="1200"
+                              required>{{ noi_dung }}</textarea>
+
+
+                    <p class="subtitle">
+
+                        Không nhập tên, mã cán bộ
+                        hoặc dữ liệu cá nhân.
+
+                        Kết quả là nguồn tham khảo,
+                        không phải kết luận vi phạm.
+
+                    </p>
+
+
+                    <button type="submit"
+                            class="btn-small">
+
+                        Tra cứu AI
+
+                    </button>
+
+                </form>
+
+
+                {% if noi_dung and not ket_qua and not thong_bao %}
+
+                    <p class="notice" role="status">
+
+                        Chưa tìm thấy quy định đủ mức liên quan
+                        trong kho được phép truy cập.
+
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- KẾT QUẢ TRA CỨU -->
+
+            {% if ket_qua %}
+
+                <div class="panel">
+
+                    <h2>
+
+                        Nguồn đề xuất ({{ ket_qua|length }})
+
+                    </h2>
+
+
+                    {% for item in ket_qua %}
+
+                        <article class="document-card">
+
+
+                            <h3>{{ item.TenVanBan }}</h3>
+
+
+                            <p>
+
+                                {{ item.SoHieu }} —
+
+                                {{ 'Kho chung'
+                                    if item.LoaiKho == 'chung'
+                                    else 'Nội bộ'
+                                }}
+
+                            </p>
+
+
+                            <!-- ĐIỀU KHOẢN -->
+
+                            {% if item.MaDieuKhoan is not none %}
+
+                                <p>
+
+                                    Điều {{ item.Dieu }}
+
+                                    {% if item.Khoan %}
+
+                                        — Khoản {{ item.Khoan }}
+
+                                    {% endif %}
+
+
+                                    {% if item.Diem %}
+
+                                        — Điểm {{ item.Diem }}
+
+                                    {% endif %}
+
+                                </p>
+
+                            {% else %}
+
+                                <p>
+
+                                    Trích đoạn toàn văn,
+                                    chưa xác định điều khoản.
+
+                                </p>
+
+                            {% endif %}
+
+
+                            <!-- NỘI DUNG TRÍCH DẪN -->
+
+                            <div class="cc-text">{{ item.TrichDoan }}</div>
+
+
+                            <!-- NGUỒN VĂN BẢN -->
+
+                            <p>
+
+                                Nguồn:
+                                {{ item.Nguon or 'Chưa nhập' }}
+
+                            </p>
+
+
+                            <p>
+
+                                Hiệu lực ghi nhận:
+                                {{ item.NgayHieuLuc or 'Chưa xác định' }}
+
+                                —
+
+                                Hết hiệu lực ghi nhận:
+                                {{ item.NgayHetHieuLuc or 'Chưa xác định' }}
+
+                            </p>
+
+
+                            <a class="edit-link"
+                               target="_blank"
+                               rel="noopener"
+                               href="{{ url_for(
+                                   'vanban.chi_tiet',
+                                   kho=item.LoaiKho,
+                                   ma_vb=item.MaVanBan
+                               ) }}">
+
+                                Xem toàn văn để đối chiếu
+
+                            </a>
+
+
+                            <!-- LƯU CĂN CỨ -->
+
+                            {% if co_quyen_sua %}
+
+                                <form method="POST"
+                                      action="{{ url_for(
+                                          'cancu.quan_ly',
+                                          id_hs=hs.MaViPham
+                                      ) }}">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+
+                                    <input type="hidden"
+                                           name="action"
+                                           value="luu">
+
+
+                                    <input type="hidden"
+                                           name="phien_ban"
+                                           value="{{ phien_ban }}">
+
+
+                                    <input type="hidden"
+                                           name="MaVanBan"
+                                           value="{{ item.MaVanBan }}">
+
+
+                                    <input type="hidden"
+                                           name="MaDieuKhoan"
+                                           value="{{ item.MaDieuKhoan if item.MaDieuKhoan is not none else '' }}">
+
+
+                                    <textarea name="TrichDoan"
+                                              hidden>{{ item.TrichDoan }}</textarea>
+
+
+                                    <label class="cc-check">
+
+                                        <input type="checkbox"
+                                               name="xac_nhan"
+                                               value="1"
+                                               required>
+
+                                        <span>
+
+                                            Tôi đã đối chiếu nguồn
+                                            và muốn lưu để xem xét.
+
+                                        </span>
+
+                                    </label>
+
+
+                                    <button class="btn-small"
+                                            type="submit">
+
+                                        Lưu căn cứ tham khảo
+
+                                    </button>
+
+                                </form>
+
+                            {% endif %}
+
+                        </article>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- DANH SÁCH CĂN CỨ ĐÃ LƯU -->
+
+            <div class="panel" id="can-cu-da-luu">
+
+                <h2>
+
+                    Căn cứ đã lưu ({{ da_luu|length }})
+
+                </h2>
+
+
+                <p class="subtitle">
+
+                    Bản trích được lưu tại thời điểm chọn.
+
+                    Kiểm tra lại văn bản gốc
+                    và hiệu lực trước khi sử dụng.
+
+                </p>
+
+
+                {% for item in da_luu %}
+
+                    <article class="document-card">
+
+                        <h3>{{ item.TenVanBan }}</h3>
+
+
+                        <p>
+
+                            Số hiệu: {{ item.SoHieu }}
+
+                        </p>
+
+
+                        {% if item.MaDieuKhoan is not none %}
+
+                            <p>
+
+                                Điều {{ item.Dieu }}
+
+                                {% if item.Khoan %}
+
+                                    — Khoản {{ item.Khoan }}
+
+                                {% endif %}
+
+
+                                {% if item.Diem %}
+
+                                    — Điểm {{ item.Diem }}
+
+                                {% endif %}
+
+                            </p>
+
+                        {% else %}
+
+                            <p>
+
+                                Trích đoạn toàn văn
+
+                            </p>
+
+                        {% endif %}
+
+
+                        <!-- CẢNH BÁO HỒ SƠ THAY ĐỔI -->
+
+                        {% if item.HoSoHash != phien_ban %}
+
+                            <div class="notice">
+
+                                Hồ sơ đã thay đổi.
+                                Cần xem xét lại căn cứ này.
+
+                            </div>
+
+                        {% endif %}
+
+
+                        <!-- NỘI DUNG ĐÃ LƯU -->
+
+                        <div class="cc-text">{{ item.TrichDan }}</div>
+
+
+                        <p>
+
+                            Nguồn lúc lưu:
+                            {{ item.Nguon or 'Chưa nhập' }}
+
+                        </p>
+
+
+                        <p>
+
+                            Ngày hiệu lực ghi nhận:
+                            {{ item.NgayHieuLuc or 'Chưa xác định' }}
+
+                        </p>
+
+
+                        <p>
+
+                            Ngày hết hiệu lực ghi nhận:
+                            {{ item.NgayHetHieuLuc or 'Chưa xác định' }}
+
+                        </p>
+
+
+                        <p>
+
+                            Ngày lưu (UTC):
+                            {{ item.NgayLuaChon }}
+
+                        </p>
+
+
+                        <!-- THAO TÁC CĂN CỨ -->
+
+                        <div class="cc-actions">
+
+
+                            <a class="edit-link"
+                               target="_blank"
+                               rel="noopener"
+                               href="{{ url_for(
+                                   'vanban.chi_tiet',
+                                   kho=item.LoaiKho,
+                                   ma_vb=item.MaVanBan
+                               ) }}">
+
+                                Xem nguồn hiện tại
+
+                            </a>
+
+
+                            <!-- BỎ LIÊN KẾT -->
+
+                            {% if co_quyen_sua %}
+
+                                <form method="POST"
+                                      action="{{ url_for(
+                                          'cancu.quan_ly',
+                                          id_hs=hs.MaViPham
+                                      ) }}"
+                                      onsubmit="return confirm('Bỏ liên kết này khỏi hồ sơ?')">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+
+                                    <input type="hidden"
+                                           name="action"
+                                           value="bo">
+
+
+                                    <input type="hidden"
+                                           name="MaCanCu"
+                                           value="{{ item.MaCanCu }}">
+
+
+                                    <button type="submit"
+                                            class="btn-secondary">
+
+                                        Bỏ liên kết
+
+                                    </button>
+
+                                </form>
+
+                            {% endif %}
+
+                        </div>
+
+                    </article>
+
+                {% else %}
+
+                    <p>
+
+                        Chưa có căn cứ được lựa chọn.
+                        Báo cáo vẫn có thể được xuất
+                        dưới dạng dự thảo.
+
+                    </p>
+
+                {% endfor %}
+
+
+                <!-- XUẤT BÁO CÁO WORD -->
+
+                {% if co_quyen_xuat %}
+
+                    <p class="subtitle">
+
+                        Báo cáo chỉ lấy căn cứ đã lưu.
+
+                        Trước khi xuất, hệ thống kiểm tra lại
+                        nguồn và hồ sơ; căn cứ không đạt kiểm tra
+                        sẽ được đánh dấu cần rà soát hoặc bị loại.
+
+                    </p>
+
+
+                    <form method="POST"
+                          action="{{ url_for(
+                              'baocao.xuat_word',
+                              id_hs=hs.MaViPham
+                          ) }}"
+                          onsubmit="return confirm('Xuất báo cáo nội bộ kèm các căn cứ đã lưu?')">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+
+                        <button type="submit"
+                                class="btn-small">
+
+                            Xuất báo cáo Word
+
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>

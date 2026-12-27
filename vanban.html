@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Kho văn bản và quy định</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+
+        .document-content,
+        .clause-content {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            line-height: 1.7;
+        }
+
+        .document-source {
+            overflow-wrap: anywhere;
+        }
+
+        .verify-text {
+            width: 100%;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+
+        .verify-check {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin: 18px 0;
+        }
+
+        .verify-check input {
+            width: auto;
+            flex-shrink: 0;
+            margin: 4px 0;
+        }
+
+        .status-verified {
+            background: #e3f2e8;
+            color: #245b3b;
+        }
+
+        .status-pending {
+            background: #fff2d9;
+            color: #825500;
+        }
+
+        .status-disabled {
+            background: #fbe6e6;
+            color: #8b2027;
+        }
+
+        .document-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+        }
+
+        #kiem-chung {
+            scroll-margin-top: 24px;
+        }
+
+    </style>
+
+</head>
+
+<body class="dashboard-page">
+
+    {% set thuoc_don_vi =
+        user.VaiTro in [
+            'manager',
+            'specialist',
+            'approver'
+        ]
+        and user.MaDonVi is not none
+    %}
+
+
+    <!-- ================================== -->
+    <!-- THANH MENU BÊN TRÁI -->
+    <!-- ================================== -->
+
+    <aside class="sidebar">
+
+        <h2>QUẢN LÝ<br>CÁN BỘ</h2>
+
+        <div class="unit-name">
+
+            {{ user.TenDonVi or user.HoTen }}
+
+        </div>
+
+        <nav>
+
+            {% if user.VaiTro != 'reg_editor' %}
+
+                <a href="{{ url_for('dashboard') }}">
+
+                    Tổng quan
+
+                </a>
+
+            {% endif %}
+
+
+            {% if thuoc_don_vi %}
+
+                <a href="{{ url_for('canbo.quan_ly') }}">
+
+                    Quản lý cán bộ
+
+                </a>
+
+                <a href="{{ url_for('vipham.quan_ly') }}">
+
+                    Hồ sơ vi phạm
+
+                </a>
+
+                <a href="{{ url_for('tracuu.tra_cuu') }}">
+
+                    Tra cứu AI
+
+                </a>
+
+            {% endif %}
+
+
+            <a class="{{ 'active' if kho == 'chung' else '' }}"
+               href="{{ url_for(
+                   'vanban.quan_ly',
+                   kho='chung'
+               ) }}">
+
+                Kho quy định chung
+
+            </a>
+
+
+            {% if thuoc_don_vi %}
+
+                <a class="{{ 'active' if kho == 'noibo' else '' }}"
+                   href="{{ url_for(
+                       'vanban.quan_ly',
+                       kho='noibo'
+                   ) }}">
+
+                    Quy định nội bộ
+
+                </a>
+
+
+                <a class="{{ 'active' if kho == 'tatca' else '' }}"
+                   href="{{ url_for(
+                       'vanban.quan_ly',
+                       kho='tatca'
+                   ) }}">
+
+                    Tất cả quy định
+
+                </a>
+
+
+                <div class="nav-disabled">
+
+                    Báo cáo Word
+
+                </div>
+
+            {% endif %}
+
+        </nav>
+
+
+        <!-- ĐĂNG XUẤT -->
+
+        <form method="POST"
+              action="{{ url_for('dang_xuat') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit">
+
+                Đăng xuất
+
+            </button>
+
+        </form>
+
+    </aside>
+
+
+    <!-- ================================== -->
+    <!-- NỘI DUNG CHÍNH -->
+    <!-- ================================== -->
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <span>Hệ thống quản lý nội bộ</span>
+
+            <strong>{{ user.HoTen }}</strong>
+
+        </header>
+
+
+        <section class="content">
+
+            <h1>
+
+                {% if kho == 'tatca' %}
+
+                    Tất cả quy định
+
+                {% elif kho == 'chung' %}
+
+                    Kho quy định chung
+
+                {% else %}
+
+                    Quy định nội bộ
+
+                {% endif %}
+
+            </h1>
+
+
+            <!-- ================================== -->
+            <!-- THỐNG KÊ VĂN BẢN -->
+            <!-- ================================== -->
+
+            {% if kho == 'tatca' %}
+
+                <p class="subtitle">
+
+                    Quy định chung và quy định nội bộ
+                    của {{ user.TenDonVi }}.
+
+                </p>
+
+                <div class="regulation-stats">
+
+                    <div class="stat-card">
+
+                        <p>Tổng số văn bản</p>
+
+                        <h2>{{ so_tat_ca }}</h2>
+
+                    </div>
+
+
+                    <div class="stat-card">
+
+                        <p>Kho quy định chung</p>
+
+                        <h2>{{ so_chung }}</h2>
+
+                    </div>
+
+
+                    <div class="stat-card">
+
+                        <p>Quy định nội bộ</p>
+
+                        <h2>{{ so_noibo }}</h2>
+
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- THÔNG BÁO LỖI -->
+
+            {% if thong_bao %}
+
+                <div class="error" role="alert">
+
+                    {{ thong_bao }}
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- ================================== -->
+            <!-- TRANG DANH SÁCH VĂN BẢN -->
+            <!-- ================================== -->
+
+            {% if not vb %}
+
+
+                <!-- THÊM VĂN BẢN MỚI -->
+
+                {% if co_quyen_sua %}
+
+                    <div class="panel">
+
+                        <h2>Thêm văn bản mới</h2>
+
+                        <p class="subtitle">
+
+                            Văn bản mới được lưu ở
+                            trạng thái Chưa kiểm chứng.
+
+                        </p>
+
+
+                        <form method="POST"
+                              enctype="multipart/form-data"
+                              action="{{ url_for(
+                                  'vanban.quan_ly',
+                                  kho=kho
+                              ) }}">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+
+                            <div class="form-grid">
+
+
+                                <!-- SỐ HIỆU VĂN BẢN -->
+
+                                <div>
+
+                                    <label for="so-hieu">
+
+                                        Số hiệu văn bản
+
+                                    </label>
+
+                                    <input id="so-hieu"
+                                           name="SoHieu"
+                                           value="{{ request.form.get('SoHieu', '') }}"
+                                           required>
+
+                                </div>
+
+
+                                <!-- TÊN VĂN BẢN -->
+
+                                <div>
+
+                                    <label for="ten-vb">
+
+                                        Tên văn bản
+
+                                    </label>
+
+                                    <input id="ten-vb"
+                                           name="TenVanBan"
+                                           value="{{ request.form.get('TenVanBan', '') }}"
+                                           required>
+
+                                </div>
+
+
+                                <!-- LOẠI VĂN BẢN -->
+
+                                <div>
+
+                                    <label for="loai-vb">
+
+                                        Loại văn bản
+
+                                    </label>
+
+                                    <select id="loai-vb"
+                                            name="LoaiVanBan"
+                                            required>
+
+                                        {% for loai in [
+                                            'Luật',
+                                            'Nghị định',
+                                            'Thông tư',
+                                            'Chỉ thị',
+                                            'Quyết định',
+                                            'Quy định',
+                                            'Quy chế',
+                                            'Hướng dẫn',
+                                            'Khác'
+                                        ] %}
+
+                                            <option value="{{ loai }}"
+
+                                                {% if request.form.get(
+                                                    'LoaiVanBan',
+                                                    'Luật'
+                                                ) == loai %}
+                                                    selected
+                                                {% endif %}>
+
+                                                {{ loai }}
+
+                                            </option>
+
+                                        {% endfor %}
+
+                                    </select>
+
+                                </div>
+
+
+                                <!-- CƠ QUAN BAN HÀNH -->
+
+                                <div>
+
+                                    <label for="co-quan">
+
+                                        Cơ quan ban hành
+
+                                    </label>
+
+                                    <input id="co-quan"
+                                           name="CoQuanBanHanh"
+                                           value="{{ request.form.get('CoQuanBanHanh', '') }}">
+
+                                </div>
+
+
+                                <!-- NGÀY HIỆU LỰC -->
+
+                                <div>
+
+                                    <label for="ngay-hl">
+
+                                        Ngày hiệu lực
+
+                                    </label>
+
+                                    <input id="ngay-hl"
+                                           type="date"
+                                           name="NgayHieuLuc"
+                                           value="{{ request.form.get('NgayHieuLuc', '') }}">
+
+                                </div>
+
+
+                                <!-- NGÀY HẾT HIỆU LỰC -->
+
+                                <div>
+
+                                    <label for="ngay-het-hl">
+
+                                        Ngày hết hiệu lực
+
+                                    </label>
+
+                                    <input id="ngay-het-hl"
+                                           type="date"
+                                           name="NgayHetHieuLuc"
+                                           value="{{ request.form.get('NgayHetHieuLuc', '') }}">
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- NGUỒN VĂN BẢN -->
+
+                            <label for="nguon-moi">
+
+                                Nguồn văn bản chính thức
+
+                            </label>
+
+                            <input id="nguon-moi"
+                                   name="Nguon"
+                                   value="{{ request.form.get('Nguon', '') }}"
+                                   placeholder="Đường dẫn hoặc thông tin nguồn">
+
+
+                            <!-- TẢI FILE -->
+
+                            <label for="file-vb">
+
+                                Tải lên PDF hoặc Word
+
+                            </label>
+
+                            <input id="file-vb"
+                                   type="file"
+                                   name="FileVanBan"
+                                   accept=".pdf,.docx">
+
+                            <p class="subtitle">
+
+                                Dung lượng tối đa 5 MB.
+                                Nếu lưu lỗi, hãy chọn lại file.
+
+                            </p>
+
+
+                            <!-- NỘI DUNG VĂN BẢN -->
+
+                            <label for="noi-dung-moi">
+
+                                Nội dung văn bản
+
+                            </label>
+
+                            <textarea id="noi-dung-moi"
+                                      class="verify-text"
+                                      name="NoiDung"
+                                      rows="7"
+                                      maxlength="400000"
+                                      placeholder="Nhập nội dung hoặc để hệ thống đọc từ file...">{{ request.form.get('NoiDung', '') }}</textarea>
+
+
+                            <button class="btn-small"
+                                    type="submit">
+
+                                Lưu văn bản
+
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                {% endif %}
+
+
+                <!-- ================================== -->
+                <!-- TÌM KIẾM VÀ DANH SÁCH VĂN BẢN -->
+                <!-- ================================== -->
+
+                <div class="panel">
+
+                    <h2>Danh sách văn bản</h2>
+
+
+                    <form method="GET"
+                          class="search-form"
+                          action="{{ url_for(
+                              'vanban.quan_ly',
+                              kho=kho
+                          ) }}">
+
+                        <input type="search"
+                               name="q"
+                               value="{{ tu_khoa }}"
+                               aria-label="Tìm văn bản"
+                               placeholder="Tìm số hiệu, tên hoặc nội dung...">
+
+                        <button class="btn-small"
+                                type="submit">
+
+                            Tìm kiếm
+
+                        </button>
+
+                    </form>
+
+
+                    {% for item in danh_sach %}
+
+                        <div class="document-card">
+
+                            <h3>{{ item.TenVanBan }}</h3>
+
+
+                            <!-- PHÂN LOẠI KHO -->
+
+                            {% if item.LoaiKho == 'chung' %}
+
+                                <span class="reg-badge reg-common">
+
+                                    Quy định chung
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="reg-badge reg-private">
+
+                                    Quy định nội bộ
+
+                                </span>
+
+                            {% endif %}
+
+
+                            <p>
+
+                                Số hiệu: {{ item.SoHieu }}
+
+                                |
+
+                                Loại: {{ item.LoaiVanBan }}
+
+                            </p>
+
+
+                            <p>
+
+                                Ngày hiệu lực ghi nhận:
+
+                                {{ item.NgayHieuLuc or 'Chưa nhập' }}
+
+                            </p>
+
+
+                            <div class="document-actions">
+
+
+                                <!-- TRẠNG THÁI KIỂM CHỨNG -->
+
+                                <span class="status-badge
+                                    {{ 'status-verified'
+                                        if item.TrangThai == 'Đã đối chiếu nguồn'
+                                        else (
+                                            'status-disabled'
+                                            if item.TrangThai == 'Không sử dụng'
+                                            else 'status-pending'
+                                        )
+                                    }}">
+
+                                    {{ item.TrangThai }}
+
+                                </span>
+
+
+                                <!-- XEM CHI TIẾT -->
+
+                                <a class="edit-link"
+                                   href="{{ url_for(
+                                       'vanban.chi_tiet',
+                                       kho=item.LoaiKho,
+                                       ma_vb=item.MaVanBan
+                                   ) }}">
+
+                                    Xem chi tiết →
+
+                                </a>
+
+
+                                <!-- NÚT KIỂM CHỨNG -->
+
+                                {% if co_quyen_sua %}
+
+                                    <a class="edit-link"
+                                       href="{{ url_for(
+                                           'vanban.chi_tiet',
+                                           kho=item.LoaiKho,
+                                           ma_vb=item.MaVanBan
+                                       ) }}#kiem-chung">
+
+                                        Kiểm chứng / chỉnh sửa →
+
+                                    </a>
+
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    {% else %}
+
+                        <p>Chưa có văn bản phù hợp.</p>
+
+                    {% endfor %}
+
+                </div>
+
+
+            {% else %}
+
+
+                <!-- ================================== -->
+                <!-- TRANG CHI TIẾT VĂN BẢN -->
+                <!-- ================================== -->
+
+                <a class="btn-secondary"
+                   href="{{ url_for(
+                       'vanban.quan_ly',
+                       kho=kho
+                   ) }}">
+
+                    Quay lại danh sách
+
+                </a>
+
+
+                <div class="panel">
+
+                    <h2>{{ vb.TenVanBan }}</h2>
+
+                    <p>
+
+                        Số hiệu: {{ vb.SoHieu }}
+
+                    </p>
+
+                    <p>
+
+                        Loại văn bản: {{ vb.LoaiVanBan }}
+
+                    </p>
+
+                    <p>
+
+                        Cơ quan:
+
+                        {{ vb.CoQuanBanHanh or 'Chưa nhập' }}
+
+                    </p>
+
+                    <p>
+
+                        Ngày hiệu lực:
+
+                        {{ vb.NgayHieuLuc or 'Chưa xác định' }}
+
+                    </p>
+
+                    <p>
+
+                        Ngày hết hiệu lực:
+
+                        {{ vb.NgayHetHieuLuc or 'Chưa xác định' }}
+
+                    </p>
+
+                    <p class="document-source">
+
+                        Nguồn:
+
+                        {{ vb.Nguon or 'Chưa nhập' }}
+
+                    </p>
+
+
+                    <p>
+
+                        Trạng thái kiểm chứng:
+
+                        <span class="status-badge
+                            {{ 'status-verified'
+                                if vb.TrangThai == 'Đã đối chiếu nguồn'
+                                else (
+                                    'status-disabled'
+                                    if vb.TrangThai == 'Không sử dụng'
+                                    else 'status-pending'
+                                )
+                            }}">
+
+                            {{ vb.TrangThai }}
+
+                        </span>
+
+                    </p>
+
+
+                    <div class="document-actions">
+
+                        {% if vb.TenFile %}
+
+                            <a class="btn-secondary"
+                               href="{{ url_for(
+                                   'vanban.tai_file',
+                                   kho=kho,
+                                   ma_vb=vb.MaVanBan
+                               ) }}">
+
+                                Tải xuống file gốc
+
+                            </a>
+
+                        {% endif %}
+
+
+                        {% if co_quyen_sua %}
+
+                            <a class="edit-link"
+                               href="#kiem-chung">
+
+                                Cập nhật kiểm chứng ↓
+
+                            </a>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+
+                <!-- ================================== -->
+                <!-- CẬP NHẬT KIỂM CHỨNG -->
+                <!-- ================================== -->
+
+                {% if co_quyen_sua %}
+
+
+                    {% set dang_cap_nhat =
+                        request.method == 'POST'
+                        and request.form.get('action') == 'cap_nhat'
+                    %}
+
+                    {% set trang_thai_chon =
+                        request.form.get('TrangThai', vb.TrangThai)
+                        if dang_cap_nhat
+                        else vb.TrangThai
+                    %}
+
+
+                    <div class="panel" id="kiem-chung">
+
+                        <h2>Cập nhật kiểm chứng văn bản</h2>
+
+
+                        <form method="POST"
+                              action="{{ url_for(
+                                  'vanban.chi_tiet',
+                                  kho=kho,
+                                  ma_vb=vb.MaVanBan
+                              ) }}">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <input type="hidden"
+                                   name="action"
+                                   value="cap_nhat">
+
+
+                            <!-- CẬP NHẬT NGUỒN -->
+
+                            <label for="nguon-cap-nhat">
+
+                                Nguồn văn bản chính thức
+
+                            </label>
+
+                            <input id="nguon-cap-nhat"
+                                   type="text"
+                                   name="Nguon"
+                                   value="{{ request.form.get('Nguon', '') if dang_cap_nhat else (vb.Nguon or '') }}"
+                                   placeholder="Nhập đường dẫn hoặc thông tin nguồn">
+
+
+                            <!-- CHỈNH SỬA NỘI DUNG -->
+
+                            <label for="noi-dung-cap-nhat">
+
+                                Nội dung văn bản
+
+                            </label>
+
+                            <textarea id="noi-dung-cap-nhat"
+                                      class="verify-text"
+                                      name="NoiDungVanBan"
+                                      rows="12"
+                                      maxlength="400000"
+                                      required>{{ request.form.get('NoiDungVanBan', '') if dang_cap_nhat else vb.NoiDung }}</textarea>
+
+                            <p class="subtitle">
+
+                                Nếu PDF chỉ có số trang,
+                                hãy bổ sung nội dung nguyên văn
+                                để tra cứu được.
+
+                            </p>
+
+
+                            <!-- CHỌN TRẠNG THÁI -->
+
+                            <label for="trang-thai">
+
+                                Trạng thái kiểm chứng
+
+                            </label>
+
+                            <select id="trang-thai"
+                                    name="TrangThai"
+                                    required>
+
+
+                                {% for tt in trang_thai %}
+
+                                    <option value="{{ tt }}"
+
+                                        {% if trang_thai_chon == tt %}
+                                            selected
+                                        {% endif %}>
+
+                                        {{ tt }}
+
+                                    </option>
+
+                                {% endfor %}
+
+                            </select>
+
+
+                            <!-- XÁC NHẬN ĐỐI CHIẾU -->
+
+                            <label class="verify-check">
+
+                                <input type="checkbox"
+                                       name="XacNhanDoiChieu"
+                                       value="1">
+
+                                <span>
+
+                                    Tôi đã đối chiếu nội dung
+                                    văn bản và các điều khoản
+                                    với nguồn gốc.
+
+                                </span>
+
+                            </label>
+
+
+                            <p class="subtitle">
+
+                                Chỉ xác nhận sau khi đã kiểm tra
+                                nguồn và nội dung.
+
+                                Trạng thái này không tự xác nhận
+                                hiệu lực pháp lý.
+
+                            </p>
+
+
+                            <button type="submit"
+                                    class="btn-small">
+
+                                Cập nhật kiểm chứng
+
+                            </button>
+
+                        </form>
+
+                    </div>
+
+
+                    <!-- ================================== -->
+                    <!-- THÊM ĐIỀU KHOẢN -->
+                    <!-- ================================== -->
+
+                    <div class="panel">
+
+                        <h2>Thêm điều khoản</h2>
+
+                        <p class="subtitle">
+
+                            Thêm điều khoản mới vào văn bản
+                            đã đối chiếu sẽ chuyển văn bản
+                            về trạng thái Chưa kiểm chứng.
+
+                        </p>
+
+
+                        <form method="POST"
+                              action="{{ url_for(
+                                  'vanban.chi_tiet',
+                                  kho=kho,
+                                  ma_vb=vb.MaVanBan
+                              ) }}">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <input type="hidden"
+                                   name="action"
+                                   value="them_dieu">
+
+
+                            <div class="clause-grid">
+
+
+                                <div>
+
+                                    <label for="dieu">
+
+                                        Điều
+
+                                    </label>
+
+                                    <input id="dieu"
+                                           name="Dieu"
+                                           required>
+
+                                </div>
+
+
+                                <div>
+
+                                    <label for="khoan">
+
+                                        Khoản
+
+                                    </label>
+
+                                    <input id="khoan"
+                                           name="Khoan">
+
+                                </div>
+
+
+                                <div>
+
+                                    <label for="diem">
+
+                                        Điểm
+
+                                    </label>
+
+                                    <input id="diem"
+                                           name="Diem">
+
+                                </div>
+
+                            </div>
+
+
+                            <label for="noi-dung-dieu">
+
+                                Nội dung nguyên văn
+
+                            </label>
+
+                            <textarea id="noi-dung-dieu"
+                                      class="verify-text"
+                                      name="NoiDungDieu"
+                                      rows="5"
+                                      maxlength="400000"
+                                      required></textarea>
+
+
+                            <label for="ghi-chu">
+
+                                Ghi chú và vị trí trong tài liệu
+
+                            </label>
+
+                            <textarea id="ghi-chu"
+                                      class="verify-text"
+                                      name="GhiChu"
+                                      rows="3"></textarea>
+
+
+                            <button class="btn-small"
+                                    type="submit">
+
+                                Lưu điều khoản
+
+                            </button>
+
+                        </form>
+
+                    </div>
+
+
+                {% else %}
+
+
+                    <!-- NGƯỜI KHÔNG CÓ QUYỀN CHỈNH SỬA -->
+
+                    <div class="panel">
+
+                        <h2>Nội dung văn bản</h2>
+
+                        <div class="document-content">{{ vb.NoiDung }}</div>
+
+                    </div>
+
+
+                {% endif %}
+
+
+                <!-- ================================== -->
+                <!-- DANH SÁCH ĐIỀU KHOẢN -->
+                <!-- ================================== -->
+
+                <div class="panel">
+
+                    <h2>Danh sách điều khoản</h2>
+
+
+                    {% for dk in dieu_khoan %}
+
+
+                        <div class="document-card">
+
+                            <h3>
+
+                                Điều {{ dk.Dieu }}
+
+                                {% if dk.Khoan %}
+
+                                    — Khoản {{ dk.Khoan }}
+
+                                {% endif %}
+
+                                {% if dk.Diem %}
+
+                                    — Điểm {{ dk.Diem }}
+
+                                {% endif %}
+
+                            </h3>
+
+
+                            <div class="clause-content">{{ dk.NoiDung }}</div>
+
+
+                            {% if dk.GhiChu %}
+
+                                <p class="subtitle">
+
+                                    {{ dk.GhiChu }}
+
+                                </p>
+
+                            {% endif %}
+
+                        </div>
+
+
+                    {% else %}
+
+                        <p>
+
+                            Chưa có điều khoản được nhập.
+
+                        </p>
+
+                    {% endfor %}
+
+                </div>
+
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>
